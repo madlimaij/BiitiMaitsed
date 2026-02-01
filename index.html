@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ee">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Maitsev Tartu 2026 — Menüü valik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root {
+  --bg: #faf8f4;
+  --card: #ffffff;
+  --ink: #2c2420;
+  --ink-light: #7a6e65;
+  --accent: #b8533a;
+  --accent-light: #e8d5cf;
+  --gold: #c9a96e;
+  --border: #e8e2da;
+  --checked-bg: #fdf0ec;
+  --tag-bg: #f0ebe5;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* ─── HEADER ─── */
+header {
+  background: var(--ink);
+  color: #fff;
+  padding: 2.2rem 1.5rem 2rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content:'';
+  position:absolute; inset:0;
+  background: linear-gradient(135deg, rgba(200,169,110,.12) 0%, transparent 60%);
+  pointer-events:none;
+}
+header h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.7rem, 5vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: .02em;
+  position: relative;
+}
+header h1 em {
+  font-style:italic; color: var(--gold);
+}
+.header-sub {
+  font-size:.88rem; color:rgba(255,255,255,.55); margin-top:.45rem;
+  font-weight:300; letter-spacing:.06em; text-transform:uppercase;
+  position:relative;
+}
+nav.poll-nav {
+  display:flex; justify-content:center; gap:1rem; margin-top:1.4rem;
+  position:relative;
+}
+nav.poll-nav a {
+  color: rgba(255,255,255,.6);
+  text-decoration:none;
+  font-size:.82rem; letter-spacing:.08em; text-transform:uppercase;
+  font-weight:500;
+  padding:.45rem 1.1rem;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius:2px;
+  transition: all .25s;
+}
+nav.poll-nav a:hover, nav.poll-nav a.active {
+  background: var(--accent);
+  color:#fff;
+  border-color: var(--accent);
+}
+
+/* ─── NAME INPUT BANNER ─── */
+#name-banner {
+  background: var(--accent-light);
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 1.5rem;
+  text-align:center;
+  transition: all .3s;
+}
+#name-banner.hidden { display:none; }
+#name-form {
+  max-width:440px; margin:0 auto;
+  display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; justify-content:center;
+}
+#name-form input {
+  flex:1; min-width:180px;
+  padding:.5rem .85rem;
+  border: 1px solid var(--border);
+  border-radius:3px;
+  font-family: inherit; font-size:.9rem;
+  background:#fff;
+  outline:none;
+  transition: border .2s;
+}
+#name-form input:focus { border-color: var(--accent); }
+#name-form button {
+  background: var(--accent); color:#fff;
+  border:none; padding:.5rem 1.1rem;
+  border-radius:3px; font-family:inherit; font-size:.82rem;
+  font-weight:500; letter-spacing:.05em; cursor:pointer;
+  transition: background .2s;
+}
+#name-form button:hover { background:#a04530; }
+#name-welcome {
+  display:none;
+  font-size:.88rem; color: var(--ink);
+}
+#name-welcome strong { color: var(--accent); }
+#name-welcome button {
+  background:none; border:none; color: var(--ink-light);
+  font-size:.78rem; cursor:pointer; text-decoration:underline;
+  margin-left:.5rem; font-family:inherit;
+}
+
+/* ─── MAP ─── */
+#map-section {
+  max-width:960px; margin: 1.8rem auto 0; padding: 0 1rem;
+}
+#map-section h2 {
+  font-family:'Playfair Display',serif;
+  font-size:1.1rem; font-weight:600; margin-bottom:.6rem; color: var(--ink);
+}
+#map {
+  width:100%; height:280px; border-radius:6px;
+  border: 1px solid var(--border);
+  background:#eee;
+  z-index:0;
+}
+@media(min-width:600px){ #map { height:340px; } }
+
+/* ─── POLL GRID ─── */
+#poll-section {
+  max-width:960px; margin: 2rem auto; padding: 0 1rem 3rem;
+}
+.poll-header {
+  display:flex; align-items:baseline; justify-content:space-between;
+  flex-wrap:wrap; gap:.4rem; margin-bottom:1rem;
+}
+.poll-header h2 {
+  font-family:'Playfair Display',serif;
+  font-size:1.15rem; font-weight:600;
+}
+.poll-header .count-badge {
+  font-size:.75rem; color: var(--ink-light);
+  background: var(--tag-bg); padding:.2rem .6rem; border-radius:10px;
+}
+
+/* restaurant card */
+.restaurant-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius:6px;
+  margin-bottom:1rem;
+  overflow:hidden;
+  transition: box-shadow .2s, border-color .2s;
+}
+.restaurant-card:hover {
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+}
+.restaurant-card.checked {
+  border-color: var(--accent);
+  background: var(--checked-bg);
+}
+
+.card-header {
+  display:flex; align-items:center; gap:.75rem;
+  padding:.85rem 1rem;
+  cursor:pointer;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.card-header input[type=checkbox] {
+  appearance:none; -webkit-appearance:none;
+  width:20px; height:20px; min-width:20px;
+  border: 2px solid var(--border);
+  border-radius:3px;
+  background:#fff;
+  transition: all .2s;
+  cursor:pointer;
+  position:relative;
+}
+.card-header input[type=checkbox]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.card-header input[type=checkbox]:checked::after {
+  content:'✓';
+  color:#fff; font-size:13px; font-weight:600;
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+}
+.card-name {
+  font-weight:500; font-size:.95rem; flex:1;
+}
+.card-meta {
+  display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;
+}
+.card-price {
+  font-size:.78rem; color: var(--ink-light);
+  background: var(--tag-bg); padding:.18rem .55rem; border-radius:10px;
+}
+.card-addr {
+  font-size:.73rem; color: var(--ink-light);
+}
+.card-link {
+  font-size:.7rem; color: var(--accent); text-decoration:none;
+  margin-left:auto;
+}
+.card-link:hover { text-decoration:underline; }
+
+/* menu detail (collapsible) */
+.card-menu {
+  max-height:0; overflow:hidden;
+  transition: max-height .35s cubic-bezier(.4,0,.2,1);
+}
+.card-menu.open { max-height:500px; }
+.card-menu-inner {
+  padding: 0 1rem 1rem 2.75rem;
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:.7rem .6rem;
+}
+@media(max-width:520px){ .card-menu-inner { grid-template-columns:1fr; } }
+.menu-course { }
+.menu-course-label {
+  font-size:.68rem; color: var(--accent);
+  text-transform:uppercase; letter-spacing:.1em;
+  font-weight:500; margin-bottom:.18rem;
+}
+.menu-course-text {
+  font-size:.82rem; color: var(--ink); line-height:1.4;
+}
+.veg-note {
+  grid-column:1/-1;
+  font-size:.72rem; color: var(--ink-light);
+  font-style:italic; padding-top:.2rem;
+  border-top: 1px solid var(--border); margin-top:.15rem;
+}
+
+/* ─── RESULTS BAR ─── */
+.results-bar {
+  margin-top:.85rem;
+  padding:.55rem 1rem;
+  background: var(--tag-bg);
+  border-radius:4px;
+  display:flex; align-items:center; gap:.75rem; flex-wrap:wrap;
+}
+.results-bar .votes-label {
+  font-size:.73rem; color: var(--ink-light); white-space:nowrap;
+}
+.results-bar .voter-chips {
+  display:flex; flex-wrap:wrap; gap:.35rem; flex:1;
+}
+.voter-chip {
+  font-size:.7rem; background: var(--accent-light);
+  color: var(--ink); padding:.18rem .5rem;
+  border-radius:10px; white-space:nowrap;
+}
+.voter-chip.own { background: var(--accent); color:#fff; }
+
+/* ─── LEAFLET OVERRIDES ─── */
+.leaflet-popup-content-wrapper {
+  border-radius:5px; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  font-family:'DM Sans',sans-serif;
+}
+.leaflet-popup-content { margin:.5rem .7rem; font-size:.8rem; }
+.leaflet-popup-content strong { color: var(--ink); }
+.popup-addr { color: var(--ink-light); font-size:.72rem; }
+.popup-price { color: var(--accent); font-size:.72rem; font-weight:500; }
+
+/* custom marker */
+.marker-icon {
+  width:24px; height:30px;
+  background: var(--accent);
+  border-radius:50% 50% 50% 4px;
+  transform: rotate(-45deg);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3);
+  transition: transform .2s, background .2s;
+}
+.marker-icon.active { background: var(--gold); transform: rotate(-45deg) scale(1.2); }
+
+/* ─── FOOTER ─── */
+footer {
+  text-align:center; padding:1.5rem 1rem;
+  font-size:.72rem; color: var(--ink-light);
+  border-top: 1px solid var(--border);
+  max-width:960px; margin:0 auto;
+}
+footer a { color: var(--accent); text-decoration:none; }
+footer a:hover { text-decoration:underline; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <h1>Maitsev Tartu <em>2026</em></h1>
+  <p class="header-sub">Valigu ise meie õhtusöö menüü</p>
+  <nav class="poll-nav">
+    <a href="index.html" class="active">🍽 Menüü valik</a>
+    <a href="dates.html">📅 Kuupäev valik</a>
+  </nav>
+</header>
+
+<!-- NAME BANNER -->
+<div id="name-banner">
+  <div id="name-form">
+    <input type="text" id="name-input" placeholder="Oma nimi" autocomplete="off"/>
+    <button onclick="setName()">Alusta</button>
+  </div>
+  <div id="name-welcome">
+    Tere, <strong id="welcome-name"></strong>!
+    <button onclick="changeName()">muutma</button>
+  </div>
+</div>
+
+<!-- MAP -->
+<div id="map-section">
+  <h2>Restorani kaart</h2>
+  <div id="map"></div>
+</div>
+
+<!-- POLL -->
+<div id="poll-section">
+  <div class="poll-header">
+    <h2>Valige meile meeldivad menüüd</h2>
+    <span class="count-badge" id="total-badge">0 valikut</span>
+  </div>
+  <div id="restaurant-list"></div>
+</div>
+
+<footer>
+  Maitsev Tartu 2026 · 1.–28. veebruar · Kõik menüüd: <a href="https://www.maitsevtartu.ee/maitsev/et/" target="_blank">maitsevtartu.ee</a>
+</footer>
+
+<!-- SCRIPTS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="restaurants.js"></script>
+<script>
+// ─── STORAGE KEY ───
+const STORAGE_KEY = 'maitsev_tartu_2026_menu_votes';
+
+// ─── STATE ───
+let currentUser = null;
+// votes = { restaurantId: [name1, name2, ...] }
+let votes = {};
+let map, markers = {};
+
+// ─── INIT ───
+window.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  renderRestaurants();
+  loadVotes();
+  // check saved name
+  const saved = localStorage.getItem('maitsev_user_name');
+  if (saved) setNameSilent(saved);
+});
+
+// ─── USER NAME ───
+function setName() {
+  const val = document.getElementById('name-input').value.trim();
+  if (!val) return;
+  setNameSilent(val);
+  localStorage.setItem('maitsev_user_name', val);
+}
+function setNameSilent(name) {
+  currentUser = name;
+  document.getElementById('name-form').style.display = 'none';
+  document.getElementById('name-welcome').style.display = 'inline';
+  document.getElementById('welcome-name').textContent = name;
+  document.getElementById('name-input').value = '';
+}
+function changeName() {
+  currentUser = null;
+  localStorage.removeItem('maitsev_user_name');
+  document.getElementById('name-form').style.display = 'flex';
+  document.getElementById('name-welcome').style.display = 'none';
+  renderRestaurants();
+  saveVotes();
+}
+
+// ─── MAP ───
+function initMap() {
+  map = L.map('map', {
+    center: [58.376, 24.316],
+    zoom: 14.5,
+    scrollWheelZoom: false
+  });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© OpenStreetMap contributors © CARTO',
+    maxZoom: 19
+  }).addTo(map);
+
+  RESTAURANTS.forEach(r => {
+    const icon = L.divIcon({
+      className: 'leaflet-div-icon',
+      html: `<div class="marker-icon" id="marker-${r.id}"></div>`,
+      iconSize: [24, 30],
+      iconAnchor: [12, 30],
+      popupAnchor: [0, -32]
+    });
+    const m = L.marker([r.lat, r.lng], { icon }).addTo(map);
+    m.bindPopup(`<strong>${r.name}</strong><br/><span class="popup-addr">${r.address}</span><br/><span class="popup-price">${r.price} / 3 käiku</span>`);
+    markers[r.id] = m;
+  });
+}
+function highlightMarker(id, on) {
+  const el = document.getElementById('marker-' + id);
+  if (el) el.classList.toggle('active', on);
+}
+
+// ─── RENDER RESTAURANTS ───
+function renderRestaurants() {
+  const list = document.getElementById('restaurant-list');
+  list.innerHTML = '';
+  RESTAURANTS.forEach(r => {
+    const isChecked = votes[r.id] && votes[r.id].includes(currentUser);
+    const card = document.createElement('div');
+    card.className = 'restaurant-card' + (isChecked ? ' checked' : '');
+    card.id = 'card-' + r.id;
+
+    // build veg note
+    let vegNote = '';
+    if (r.vegetarian && Object.keys(r.vegetarian).length > 0) {
+      vegNote = `<div class="veg-note">🌿 Taimetoitlase menüü saadaval</div>`;
+    }
+
+    card.innerHTML = `
+      <div class="card-header" onclick="toggleCard('${r.id}')">
+        <input type="checkbox" id="chk-${r.id}" ${isChecked?'checked':''} onclick="event.stopPropagation(); toggleVote('${r.id}')"/>
+        <span class="card-name">${r.name}</span>
+        <span class="card-meta">
+          <span class="card-price">${r.price}</span>
+          <span class="card-addr">${r.address}</span>
+        </span>
+        <a class="card-link" href="${r.url}" target="_blank" onclick="event.stopPropagation()">Menüü →</a>
+      </div>
+      <div class="card-menu" id="menu-${r.id}">
+        <div class="card-menu-inner">
+          <div class="menu-course">
+            <div class="menu-course-label">Eelroog</div>
+            <div class="menu-course-text">${r.menu.eelroog}</div>
+          </div>
+          <div class="menu-course">
+            <div class="menu-course-label">Pearoog</div>
+            <div class="menu-course-text">${r.menu.pearoog}</div>
+          </div>
+          <div class="menu-course">
+            <div class="menu-course-label">Magusroog</div>
+            <div class="menu-course-text">${r.menu.magusroog}</div>
+          </div>
+          <div class="menu-course" style="grid-column:1/-1">
+            <div class="menu-course-label">Hind</div>
+            <div class="menu-course-text" style="font-weight:500">${r.price} / 3-käigulise menüü</div>
+          </div>
+          ${vegNote}
+        </div>
+        ${renderResultsBar(r.id)}
+      </div>`;
+    list.appendChild(card);
+
+    // mouse-over highlight map
+    card.addEventListener('mouseenter', () => highlightMarker(r.id, true));
+    card.addEventListener('mouseleave', () => highlightMarker(r.id, false));
+  });
+  updateBadge();
+}
+
+function renderResultsBar(id) {
+  const voters = votes[id] || [];
+  if (voters.length === 0) return '<div class="results-bar" style="display:none" id="results-'+id+'"></div>';
+  let chips = voters.map(n => `<span class="voter-chip ${n===currentUser?'own':''}">${n}</span>`).join('');
+  return `<div class="results-bar" id="results-${id}">
+    <span class="votes-label">${voters.length} valik${voters.length>1?'u':''}</span>
+    <div class="voter-chips">${chips}</div>
+  </div>`;
+}
+
+function updateBadge() {
+  const myCount = RESTAURANTS.filter(r => votes[r.id] && votes[r.id].includes(currentUser)).length;
+  document.getElementById('total-badge').textContent = myCount + ' valikut';
+}
+
+// ─── TOGGLE ───
+function toggleCard(id) {
+  const menu = document.getElementById('menu-' + id);
+  menu.classList.toggle('open');
+}
+
+function toggleVote(id) {
+  if (!currentUser) {
+    // nudge user to enter name
+    document.getElementById('name-input').focus();
+    document.getElementById('name-banner').style.background = '#fff3cd';
+    setTimeout(() => { document.getElementById('name-banner').style.background = ''; }, 1200);
+    // uncheck
+    document.getElementById('chk-'+id).checked = false;
+    return;
+  }
+  const chk = document.getElementById('chk-' + id);
+  if (!votes[id]) votes[id] = [];
+  const idx = votes[id].indexOf(currentUser);
+  if (chk.checked) {
+    if (idx === -1) votes[id].push(currentUser);
+  } else {
+    if (idx !== -1) votes[id].splice(idx, 1);
+  }
+  // update card style
+  document.getElementById('card-' + id).classList.toggle('checked', chk.checked);
+  // update results
+  updateResultsBar(id);
+  updateBadge();
+  saveVotes();
+}
+
+function updateResultsBar(id) {
+  const voters = votes[id] || [];
+  const el = document.getElementById('results-' + id);
+  if (!el) return;
+  if (voters.length === 0) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'flex';
+  let chips = voters.map(n => `<span class="voter-chip ${n===currentUser?'own':''}">${n}</span>`).join('');
+  el.innerHTML = `<span class="votes-label">${voters.length} valik${voters.length>1?'u':''}</span>
+    <div class="voter-chips">${chips}</div>`;
+}
+
+// ─── PERSIST (localStorage — shared on same device; for shared across devices see README) ───
+function saveVotes() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(votes));
+}
+function loadVotes() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try { votes = JSON.parse(raw); } catch(e) {}
+  }
+}
+</script>
+</body>
+</html>
